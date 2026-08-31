@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>C-A-R Data Dashboard</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="app">
+<aside>
+  <div class="brand">C-A-R Dashboard<small>Backend summary + visuel sammenligning</small></div>
+  <nav class="nav">
+    <button class="active" data-view="overview">Overblik</button>
+    <button data-view="persons">Testpersoner</button>
+    <button data-view="compare">Sammenligning</button>
+    <button data-view="measurements">Målinger</button>
+    <button data-view="api">API</button>
+  </nav>
+  <div class="connection">
+    <div class="status-line"><span id="apiDot" class="dot"></span><span id="apiStatus">Klar til API-kald</span></div>
+    <div id="apiTarget">Endpoint afventer første kald</div>
+  </div>
+</aside>
+
+<main>
+<section id="view-overview" class="view active">
+  <div class="topbar">
+    <div><h1>Testperson overblik</h1><div class="subtitle">Alle værdier mappes direkte fra backend-responsen.</div></div>
+    <form id="fetchForm" class="toolbar">
+      <div class="field"><label for="userIdInput">UserId</label><input id="userIdInput" type="number" min="1" step="1" placeholder="Fx 1" value="1" required></div>
+      <button id="fetchButton" class="btn primary" type="submit">Hent data</button>
+    </form>
+  </div>
+
+  <div id="message" class="notice">Indtast et UserId for at hente testpersonens summary fra backend.</div>
+
+  <div class="kpis" style="margin-top:18px">
+    <div class="card"><div class="kpi-label">Testperson</div><div id="kpiTestPerson" class="kpi-value">–</div><div class="kpi-sub">testPersonNumber</div></div>
+    <div class="card"><div class="kpi-label">Gennemsnitspuls</div><div id="kpiAveragePulse" class="kpi-value">–</div><div class="kpi-sub">averagePulse</div></div>
+    <div class="card"><div class="kpi-label">Gennemsnitshastighed</div><div id="kpiAverageSpeed" class="kpi-value">–</div><div class="kpi-sub">averageSpeed</div></div>
+    <div class="card"><div class="kpi-label">Scenarier</div><div id="kpiScenarioCount" class="kpi-value">–</div><div class="kpi-sub">scenarioCount</div></div>
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <h2>Testperson</h2><p class="section-desc">Grunddata fra dbo.Users.</p>
+      <div class="metrics-grid">
+        <div class="metric-card"><span>TestPersonNumber</span><strong id="personNumber">–</strong></div>
+        <div class="metric-card"><span>Age</span><strong id="personAge">–</strong></div>
+        <div class="metric-card"><span>Gender</span><strong id="personGender">–</strong></div>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Datamængde</h2><p class="section-desc">Antal registreringer i de forskellige tabeller.</p>
+      <div class="bar-list" id="measurementBars"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Alle backend-parametre</h2><p class="section-desc">Alle værdier fra summary-objektet.</p>
+    <div class="metrics-grid" id="allMetrics"></div>
+  </div>
+</section>
+
+<section id="view-persons" class="view">
+  <div class="topbar">
+    <div><h1>Testpersoner</h1><div class="subtitle">Brugere, som er hentet fra backend i denne browser-session.</div></div>
+    <form id="personFetchForm" class="toolbar">
+      <div class="field"><label for="personIdInput">UserId</label><input id="personIdInput" type="number" min="1" step="1" placeholder="Fx 2" required></div>
+      <button class="btn primary" type="submit">Tilføj testperson</button>
+    </form>
+  </div>
+  <div id="personGrid" class="person-grid"></div>
+</section>
+
+<section id="view-compare" class="view">
+  <div class="topbar">
+    <div><h1>Sammenligning</h1><div class="subtitle">Vælg testpersoner og klik på en numerisk parameter for at få en grafisk sammenligning.</div></div>
+  </div>
+
+  <div class="card" style="margin-bottom:18px">
+    <h2>Vælg testpersoner</h2>
+    <p class="section-desc">Vælg mindst to. Du kan sammenligne op til 8 ad gangen.</p>
+    <div id="compareSelector" class="compare-select"></div>
+  </div>
+
+  <div class="card">
+    <h2>Parameter-sammenligning</h2>
+    <p class="section-desc">Klik på fx Average Pulse, Age, Pulse Measurements, Average Speed eller Max Speed.</p>
+    <div class="table-wrap">
+      <table class="compare-table">
+        <thead id="compareHead"></thead>
+        <tbody id="compareBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div id="chartCard" class="card chart-card">
+    <div class="chart-header">
+      <div><h2 id="chartTitle">Visuel sammenligning</h2><p id="chartDescription" class="section-desc">Klik på en numerisk parameter i tabellen.</p></div>
+      <span id="metricTag" class="tag">Average Pulse</span>
+    </div>
+    <div class="chart-wrap"><svg id="metricChart" class="chart" viewBox="0 0 760 350" role="img" aria-label="Grafisk sammenligning"></svg></div>
+    <div id="chartSummary" class="chart-summary"></div>
+    <p class="section-desc" style="margin-top:12px">Null-værdier fra backend vises som “Ingen data” og tegnes ikke som 0.</p>
+  </div>
+</section>
+
+<section id="view-measurements" class="view">
+  <div class="topbar"><div><h1>Målinger</h1><div class="subtitle">Aggregerede værdier returneret af backend for den aktive testperson.</div></div></div>
+  <div class="grid-3">
+    <div class="card">
+      <h2>PulseData</h2><p class="section-desc">Aggregerede pulsdata.</p>
+      <div class="metrics-grid">
+        <div class="metric-card"><span>Measurements</span><strong id="pulseMeasurements">–</strong></div>
+        <div class="metric-card"><span>Average</span><strong id="averagePulse">–</strong></div>
+        <div class="metric-card"><span>Min</span><strong id="minPulse">–</strong></div>
+        <div class="metric-card"><span>Max</span><strong id="maxPulse">–</strong></div>
+      </div>
+    </div>
+    <div class="card">
+      <h2>BikeData</h2><p class="section-desc">Hastighed, afstand til kant og styrerotation.</p>
+      <div class="metrics-grid">
+        <div class="metric-card"><span>Measurements</span><strong id="bikeMeasurements">–</strong></div>
+        <div class="metric-card"><span>Average Speed</span><strong id="averageSpeed">–</strong></div>
+        <div class="metric-card"><span>Max Speed</span><strong id="maxSpeed">–</strong></div>
+        <div class="metric-card"><span>Avg Curb Distance</span><strong id="averageDistanceCurbSide">–</strong></div>
+        <div class="metric-card"><span>Min Curb Distance</span><strong id="minDistanceCurbSide">–</strong></div>
+        <div class="metric-card"><span>Avg Handle Rotation Y</span><strong id="averageHandleRotationY">–</strong></div>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Andre målinger</h2><p class="section-desc">HeadTransform, brakes og scenarios.</p>
+      <div class="metrics-grid">
+        <div class="metric-card"><span>HeadTransform</span><strong id="headTransformMeasurements">–</strong></div>
+        <div class="metric-card"><span>LeftBrake Measurements</span><strong id="leftBrakeMeasurements">–</strong></div>
+        <div class="metric-card"><span>LeftBrake Events</span><strong id="leftBrakeEvents">–</strong></div>
+        <div class="metric-card"><span>RightBrake Measurements</span><strong id="rightBrakeMeasurements">–</strong></div>
+        <div class="metric-card"><span>RightBrake Events</span><strong id="rightBrakeEvents">–</strong></div>
+        <div class="metric-card"><span>Scenario Count</span><strong id="scenarioCount">–</strong></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="view-api" class="view">
+  <div class="topbar"><div><h1>API</h1><div class="subtitle">Seneste rå response fra backend.</div></div></div>
+  <div class="card">
+    <h2>Endpoint</h2><p class="section-desc">Dashboardet forventer summary-objektet fra:</p>
+    <div class="notice">GET /api/cardata/backup/id/{userId}</div>
+    <div id="originInfo" class="notice" style="margin-top:10px"></div>
+  </div>
+  <div class="card" style="margin-top:18px">
+    <h2>Seneste JSON</h2><div id="jsonBox" class="codebox">Ingen response hentet endnu.</div>
+  </div>
+</section>
+</main>
+</div>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<script src="script.js"></script>
+</body>
+</html>
