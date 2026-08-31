@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("webcardata")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+753699e5def029a2c4fd5050fa938810d99c17e8")]
 [assembly: System.Reflection.AssemblyProductAttribute("webcardata")]
 [assembly: System.Reflection.AssemblyTitleAttribute("webcardata")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]
